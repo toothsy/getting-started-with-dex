@@ -1,0 +1,81 @@
+# Whoami Application Deployment
+# A simple demo application that displays request information
+#
+# What is a Deployment?
+# A Deployment manages a set of identical Pods (containers).
+# It ensures the specified number of Pods are always running,
+# handles updates, and can scale up/down.
+#
+# What is a Pod?
+# A Pod is the smallest deployable unit in Kubernetes.
+# It contains one or more containers that share network and storage.
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: whoami
+  namespace: apps
+  labels:
+    app: whoami
+spec:
+  # Number of Pod replicas to run
+  replicas: 1
+
+  # How to select Pods managed by this Deployment
+  selector:
+    matchLabels:
+      app: whoami
+
+  # Pod template - defines what each Pod looks like
+  template:
+    metadata:
+      labels:
+        app: whoami
+    spec:
+      # Container(s) to run in each Pod
+      containers:
+        - name: whoami
+          # containous/whoami is a simple HTTP server
+          # It returns information about the request and container
+          image: containous/whoami:latest
+          imagePullPolicy: IfNotPresent
+
+          # Container port to expose
+          ports:
+            - name: http
+              containerPort: 80
+              protocol: TCP
+
+          # Resource limits - how much CPU/memory this container can use
+          resources:
+            limits:
+              cpu: 100m      # 100 millicores (0.1 CPU)
+              memory: 64Mi   # 64 Mebibytes RAM
+            requests:
+              cpu: 50m       # Guaranteed minimum
+              memory: 32Mi
+
+          # Health checks
+          # Liveness: Is the container alive? If not, restart it
+          livenessProbe:
+            httpGet:
+              path: /
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+
+          # Readiness: Is the container ready to serve traffic?
+          readinessProbe:
+            httpGet:
+              path: /
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 5
+
+      # Security context (optional)
+      securityContext:
+        runAsNonRoot: false
+        # fsGroup: 1000
+
+      # Restart policy
+      restartPolicy: Always

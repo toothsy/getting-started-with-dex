@@ -1,0 +1,86 @@
+# Kubernetes Secrets
+# NEVER commit secrets to git!
+kubernetes/dex/secret.yaml
+*.secret.yaml
+*-secret.yaml
+
+# Certificates and keys
+*.key
+*.crt
+*.pem
+*.p12
+certs/
+ssl/
+
+# Kubeconfig files
+kubeconfig
+*.kubeconfig
+.kube/
+
+# Helm
+charts/
+*.tgz
+helmfile.lock
+
+# Terraform (if used)
+*.tfstate
+*.tfstate.backup
+.terraform/
+
+# Environment files
+.env
+.env.local
+.env.*.local
+*.env
+
+# IDE and Editor files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Logs
+*.log
+logs/
+*.out
+
+# Temporary files
+tmp/
+temp/
+*.tmp
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Backup files
+*.bak
+*.backup
+
+# Diagnostic dumps
+cluster-dump.txt
+*-logs.txt
+*.yaml.backup
+
+# Local development
+.local/
+local/
+
+# Node modules (if using Node.js tools)
+node_modules/
+
+# Python (if using Python tools)
+__pycache__/
+*.py[cod]
+*$py.class
+.Python
+venv/
+env/
+
+# Go (if using Go tools)
+vendor/
+
+# Downloaded Helm charts
+charts/*.tgz

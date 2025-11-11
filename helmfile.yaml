@@ -1,0 +1,78 @@
+# Helmfile - Declarative deployment orchestration
+# This file defines all Helm charts to deploy and their order
+#
+# What is Helmfile?
+# Helmfile lets you deploy multiple Helm charts with a single command.
+# It manages dependencies and ensures proper deployment order.
+#
+# What is Helm?
+# Helm is a package manager for Kubernetes. Charts are pre-configured
+# Kubernetes resources that can be customized via values files.
+
+# Helm repositories - where charts are downloaded from
+repositories:
+  # Bitnami provides production-ready charts for databases, etc.
+  - name: bitnami
+    url: https://charts.bitnami.com/bitnami
+
+  # Dex official chart repository
+  - name: dex
+    url: https://charts.dexidp.io
+
+  # Kong provides API gateway and ingress controller
+  - name: kong
+    url: https://charts.konghq.com
+
+# Release definitions - actual applications to deploy
+releases:
+  # 1. PostgreSQL - Database for Dex
+  # Must be deployed first as Dex depends on it
+  - name: postgresql
+    namespace: dex-system
+    chart: bitnami/postgresql
+    version: 13.2.24  # PostgreSQL 15.x
+    values:
+      - helm-values/postgresql-values.yaml
+    # Wait for PostgreSQL to be ready before continuing
+    wait: true
+    timeout: 600
+
+  # 2. Dex - OIDC Identity Provider
+  # Depends on PostgreSQL being ready
+  - name: dex
+    namespace: dex-system
+    chart: dex/dex
+    version: 0.17.1  # Dex 2.37.0
+    values:
+      - helm-values/dex-values.yaml
+    # Ensure PostgreSQL is deployed first
+    needs:
+      - dex-system/postgresql
+    wait: true
+    timeout: 300
+
+  # 3. Kong - Ingress Controller & API Gateway
+  # Handles all incoming traffic routing
+  - name: kong
+    namespace: kong-system
+    chart: kong/kong
+    version: 2.38.0
+    values:
+      - helm-values/kong-values.yaml
+    wait: true
+    timeout: 300
+
+# Helmfile execution settings
+helmDefaults:
+  # Automatically create release namespaces if they don't exist
+  createNamespace: true
+  # Always verify charts before installing
+  verify: false
+  # Wait for resources to be ready
+  wait: true
+  # Timeout for operations (seconds)
+  timeout: 600
+  # Recreate resources when updates fail
+  recreatePods: false
+  # Force resource updates
+  force: false

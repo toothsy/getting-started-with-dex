@@ -1,0 +1,37 @@
+# Whoami Service
+# Exposes the whoami Deployment within the cluster
+#
+# What is a Service?
+# A Service provides a stable network endpoint to access Pods.
+# Pods are ephemeral (they can be created/destroyed), but Services
+# provide a consistent DNS name and IP address.
+#
+# Service Types:
+# - ClusterIP: Only accessible within cluster (we use this)
+# - NodePort: Accessible from node IP:port
+# - LoadBalancer: External load balancer (cloud providers)
+
+apiVersion: v1
+kind: Service
+metadata:
+  name: whoami
+  namespace: apps
+  labels:
+    app: whoami
+spec:
+  # Service type - internal only (accessed via Ingress)
+  type: ClusterIP
+
+  # Which Pods does this Service route traffic to?
+  selector:
+    app: whoami  # Matches labels on whoami Pods
+
+  # Ports configuration
+  ports:
+    - name: http
+      protocol: TCP
+      port: 80          # Service port (what clients connect to)
+      targetPort: http  # Pod port (where container is listening)
+
+  # Session affinity (optional)
+  # sessionAffinity: ClientIP

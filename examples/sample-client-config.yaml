@@ -1,0 +1,227 @@
+# Sample OIDC Client Configuration
+# Use this as a template for configuring applications to use Dex for authentication
+
+# Generic OIDC Configuration
+oidc:
+  # Issuer URL - must match Dex issuer exactly
+  issuer_url: "http://dex.localtest.me"
+
+  # Client credentials (from Dex staticClients config)
+  client_id: "example-app"
+  client_secret: "ZXhhbXBsZS1hcHAtc2VjcmV0"
+
+  # Redirect URI - where user returns after authentication
+  # Must be registered in Dex staticClients
+  redirect_uri: "http://localhost:5555/callback"
+
+  # Scopes to request
+  scopes:
+    - "openid"      # Required for OIDC
+    - "email"       # Get user email
+    - "profile"     # Get user profile info
+    - "groups"      # Get user groups (if available)
+
+  # Response type
+  response_type: "code"  # Authorization code flow (recommended)
+
+  # Optional: Response mode
+  response_mode: "query"  # Return via query parameters
+
+---
+
+# Example: kubectl OIDC Configuration
+# Add to ~/.kube/config to authenticate kubectl via Dex
+
+users:
+  - name: dex-user
+    user:
+      auth-provider:
+        name: oidc
+        config:
+          # Dex issuer URL
+          idp-issuer-url: http://dex.localtest.me
+
+          # Client credentials
+          client-id: kubectl
+          client-secret: kubectl-secret
+
+          # Certificate authority (if using HTTPS with self-signed cert)
+          # idp-certificate-authority: /path/to/ca.crt
+
+          # Extra scopes
+          extra-scopes: groups,email
+
+          # Token refresh
+          refresh-token: ""  # Will be populated after login
+
+---
+
+# Example: OAuth2 Proxy Configuration
+# oauth2-proxy can protect any application with Dex authentication
+
+# Configuration file (oauth2-proxy.cfg)
+provider: "oidc"
+provider_display_name: "Dex"
+
+# OIDC settings
+oidc_issuer_url: "http://dex.localtest.me"
+client_id: "example-app"
+client_secret: "ZXhhbXBsZS1hcHAtc2VjcmV0"
+redirect_url: "http://localhost:4180/oauth2/callback"
+
+# Scopes
+scope: "openid email profile groups"
+
+# Email domains (optional - restrict access)
+# email_domains:
+#   - "example.com"
+
+# Upstream (application to protect)
+upstreams:
+  - "http://localhost:8080"
+
+# Cookie settings
+cookie_secret: "CHANGE_THIS_TO_RANDOM_STRING"
+cookie_secure: false  # Set to true for HTTPS
+cookie_httponly: true
+
+# Session settings
+session_store_type: "cookie"
+
+---
+
+# Example: Spring Boot Configuration
+# application.yml for Spring Security OAuth2 Client
+
+spring:
+  security:
+    oauth2:
+      client:
+        registration:
+          dex:
+            # Client credentials
+            client-id: example-app
+            client-secret: ZXhhbXBsZS1hcHAtc2VjcmV0
+
+            # Authorization grant type
+            authorization-grant-type: authorization_code
+
+            # Redirect URI template
+            redirect-uri: "{baseUrl}/login/oauth2/code/{registrationId}"
+
+            # Scopes
+            scope:
+              - openid
+              - email
+              - profile
+
+            # Client name
+            client-name: Dex
+
+        provider:
+          dex:
+            # Issuer URI
+            issuer-uri: http://dex.localtest.me
+
+            # Or specify endpoints manually:
+            # authorization-uri: http://dex.localtest.me/auth
+            # token-uri: http://dex.localtest.me/token
+            # user-info-uri: http://dex.localtest.me/userinfo
+            # jwk-set-uri: http://dex.localtest.me/keys
+            # user-name-attribute: email
+
+---
+
+# Example: Nginx Ingress with OAuth2 Proxy
+# Kubernetes Ingress with OAuth2 authentication
+
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: protected-app
+  annotations:
+    # Use OAuth2 Proxy for authentication
+    nginx.ingress.kubernetes.io/auth-url: "http://oauth2-proxy.oauth2-proxy.svc.cluster.local/oauth2/auth"
+    nginx.ingress.kubernetes.io/auth-signin: "http://oauth2-proxy.localtest.me/oauth2/start?rd=$escaped_request_uri"
+spec:
+  rules:
+    - host: app.localtest.me
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: my-app
+                port:
+                  number: 80
+
+---
+
+# Example: Python Flask Application
+# Using authlib library
+
+# config.py
+OAUTH_CONFIG = {
+    'dex': {
+        'client_id': 'example-app',
+        'client_secret': 'ZXhhbXBsZS1hcHAtc2VjcmV0',
+        'server_metadata_url': 'http://dex.localtest.me/.well-known/openid-configuration',
+        'client_kwargs': {
+            'scope': 'openid email profile'
+        }
+    }
+}
+
+# app.py
+# from authlib.integrations.flask_client import OAuth
+# from flask import Flask, redirect, url_for, session
+#
+# app = Flask(__name__)
+# app.secret_key = 'random-secret-key'
+# oauth = OAuth(app)
+#
+# oauth.register(
+#     name='dex',
+#     **OAUTH_CONFIG['dex']
+# )
+#
+# @app.route('/login')
+# def login():
+#     redirect_uri = url_for('auth', _external=True)
+#     return oauth.dex.authorize_redirect(redirect_uri)
+#
+# @app.route('/auth')
+# def auth():
+#     token = oauth.dex.authorize_access_token()
+#     user = oauth.dex.parse_id_token(token)
+#     session['user'] = user
+#     return redirect('/')
+
+---
+
+# Example: Node.js Express Application
+# Using openid-client library
+
+# config.js
+# const { Issuer } = require('openid-client');
+#
+# const dexIssuer = await Issuer.discover('http://dex.localtest.me');
+#
+# const client = new dexIssuer.Client({
+#   client_id: 'example-app',
+#   client_secret: 'ZXhhbXBsZS1hcHAtc2VjcmV0',
+#   redirect_uris: ['http://localhost:3000/callback'],
+#   response_types: ['code'],
+# });
+
+---
+
+# Notes:
+# - Always use HTTPS in production (not HTTP)
+# - Store client_secret securely (environment variables, secrets management)
+# - Validate ID tokens before trusting claims
+# - Handle token refresh appropriately
+# - Implement proper session management
+# - Add CSRF protection
+# - Set appropriate cookie security flags (Secure, HttpOnly, SameSite)

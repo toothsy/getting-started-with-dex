@@ -1,0 +1,36 @@
+# Kind cluster configuration for Dex demo
+# This creates a local Kubernetes cluster using Docker containers
+#
+# Key features:
+# - Single control-plane node (master)
+# - Port mappings for HTTP/HTTPS traffic (80, 443)
+# - Enables ingress by exposing ports to host
+#
+# What is Kind?
+# Kind (Kubernetes in Docker) runs K8s clusters in Docker containers.
+# Perfect for local development and testing.
+
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+
+# Define cluster nodes
+nodes:
+  - role: control-plane
+    # Port mappings allow accessing services from your local machine
+    # Format: containerPort:hostPort
+    extraPortMappings:
+      # HTTP traffic - Ingress controller listens here
+      - containerPort: 80
+        hostPort: 80
+        protocol: TCP
+      # HTTPS traffic - For TLS/SSL connections
+      - containerPort: 443
+        hostPort: 443
+        protocol: TCP
+    # Node labels can be used for pod scheduling
+    kubeadmConfigPatches:
+      - |
+        kind: InitConfiguration
+        nodeRegistration:
+          kubeletExtraArgs:
+            node-labels: "ingress-ready=true"

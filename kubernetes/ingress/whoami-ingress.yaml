@@ -1,0 +1,48 @@
+# Whoami App Ingress Resource
+# Exposes whoami demo application
+#
+# This is a sample app to demonstrate the authentication flow.
+# In a real scenario, this would be your actual application
+# that requires authentication.
+
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: whoami
+  namespace: apps
+  labels:
+    app: whoami
+  annotations:
+    # Specify Kong as Ingress Controller
+    kubernetes.io/ingress.class: "kong"
+
+    # Kong routing configuration
+    konghq.com/strip-path: "false"
+    konghq.com/protocols: "http"
+
+    # Optional: Add rate limiting
+    # konghq.com/plugins: rate-limiting
+
+spec:
+  ingressClassName: kong
+
+  # Routing rules
+  rules:
+    # Route for whoami.localtest.me
+    - host: whoami.localtest.me
+      http:
+        paths:
+          # All paths go to whoami service
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: whoami
+                port:
+                  number: 80
+
+  # TLS (optional)
+  # tls:
+  #   - hosts:
+  #       - whoami.localtest.me
+  #     secretName: whoami-tls

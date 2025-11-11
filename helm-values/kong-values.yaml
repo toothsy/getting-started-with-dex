@@ -1,0 +1,118 @@
+# Kong Ingress Controller Helm Chart Values
+# API Gateway and Kubernetes Ingress Controller
+#
+# What is Kong?
+# Kong is an API gateway that can also function as a Kubernetes
+# Ingress Controller. It routes external traffic to services in
+# your cluster.
+#
+# What is an Ingress Controller?
+# In Kubernetes, Ingress resources define routing rules.
+# An Ingress Controller (like Kong) actually implements those rules,
+# handling incoming HTTP/S traffic and routing it to services.
+
+# Deployment configuration
+deployment:
+  kong:
+    # Enable Kong
+    enabled: true
+
+# Use Kong as Ingress Controller
+ingressController:
+  enabled: true
+  installCRDs: true  # Install Custom Resource Definitions
+  # Which Ingress classes this controller handles
+  ingressClass: kong
+  # Environment variables for controller
+  env:
+    # Feature gates
+    feature_gates: GatewayAlpha=true
+
+# Kong Proxy Service - handles actual traffic
+proxy:
+  # Service type - NodePort for local Kind cluster
+  # In cloud environments, you'd typically use LoadBalancer
+  type: NodePort
+  http:
+    enabled: true
+    servicePort: 80
+    containerPort: 8000
+    # NodePort mapping - accessible from host machine
+    nodePort: 30080
+  tls:
+    enabled: true
+    servicePort: 443
+    containerPort: 8443
+    nodePort: 30443
+
+# Kong Admin API - for configuration
+# WARNING: Disable in production or restrict access!
+admin:
+  enabled: true
+  type: NodePort
+  http:
+    enabled: true
+    servicePort: 8001
+    containerPort: 8001
+    nodePort: 30081
+
+# Kong Manager UI - web interface for Kong
+# Optional, useful for learning
+manager:
+  enabled: false  # Disabled for simplicity
+
+# Environment variables for Kong
+env:
+  # Database mode - use DB-less mode for simplicity
+  # In DB-less mode, config is loaded from ConfigMaps/CRDs
+  database: "off"
+
+  # Disable anonymous reports (optional)
+  anonymous_reports: "off"
+
+  # Log level (useful for debugging)
+  log_level: info
+
+  # Nginx worker processes
+  nginx_worker_processes: "1"
+
+  # Proxy settings
+  proxy_access_log: /dev/stdout
+  admin_access_log: /dev/stdout
+  proxy_error_log: /dev/stderr
+  admin_error_log: /dev/stderr
+
+# Resources
+resources:
+  limits:
+    cpu: 500m
+    memory: 512Mi
+  requests:
+    cpu: 100m
+    memory: 128Mi
+
+# Service account
+serviceAccount:
+  create: true
+
+# Pod annotations
+podAnnotations:
+  kuma.io/gateway: enabled
+  traffic.sidecar.istio.io/includeInboundPorts: ""
+
+# Security context
+securityContext:
+  runAsNonRoot: true
+  runAsUser: 1000
+
+# Autoscaling (disabled for demo)
+autoscaling:
+  enabled: false
+
+# PostgreSQL subchart (not needed in DB-less mode)
+postgresql:
+  enabled: false
+
+# Enterprise features (not available in OSS version)
+enterprise:
+  enabled: false

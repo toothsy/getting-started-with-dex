@@ -1,0 +1,59 @@
+# Dex Ingress Resource
+# Exposes Dex service to external traffic
+#
+# What is Ingress?
+# Ingress is a Kubernetes resource that manages external access
+# to services in a cluster. It provides HTTP/S routing based on
+# hostnames and paths.
+#
+# How it works:
+# 1. External request comes to http://dex.localtest.me
+# 2. Ingress Controller (Kong) receives it
+# 3. Kong routes it to dex service in dex-system namespace
+# 4. Dex handles the request
+
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: dex
+  namespace: dex-system
+  labels:
+    app: dex
+  annotations:
+    # Specify which Ingress Controller handles this
+    kubernetes.io/ingress.class: "kong"
+
+    # Kong-specific annotations
+    # Strip path before forwarding to backend
+    konghq.com/strip-path: "false"
+
+    # Protocol to use when connecting to service
+    konghq.com/protocols: "http"
+
+spec:
+  # Ingress controller class
+  ingressClassName: kong
+
+  # Routing rules
+  rules:
+    # Route traffic for dex.localtest.me hostname
+    # localtest.me is a domain that resolves to 127.0.0.1
+    # Perfect for local development without editing /etc/hosts
+    - host: dex.localtest.me
+      http:
+        paths:
+          # Route all paths to Dex service
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: dex
+                port:
+                  number: 5556
+
+  # TLS configuration (optional)
+  # Uncomment to enable HTTPS
+  # tls:
+  #   - hosts:
+  #       - dex.localtest.me
+  #     secretName: dex-tls

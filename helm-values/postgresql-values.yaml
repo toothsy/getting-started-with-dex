@@ -1,0 +1,61 @@
+# PostgreSQL Helm Chart Values
+# Database backend for Dex to store OIDC state
+#
+# What is PostgreSQL?
+# PostgreSQL is a powerful, open-source relational database.
+# Dex uses it to persist authentication sessions, tokens, etc.
+
+# Authentication settings
+auth:
+  # Username for database access
+  username: dex
+  # Password for the dex user
+  # WARNING: In production, use Kubernetes secrets, not plaintext!
+  password: dexpassword
+  # Database name to create
+  database: dex
+  # Enable password authentication
+  enablePostgresUser: true
+  # Postgres admin password
+  postgresPassword: adminpassword
+
+# Architecture settings
+architecture: standalone  # Single instance (not high-availability)
+
+# Primary database configuration
+primary:
+  # Resource limits - how much CPU/memory to allocate
+  # These are minimal for local dev/demo purposes
+  resources:
+    limits:
+      memory: 256Mi
+      cpu: 250m
+    requests:
+      memory: 128Mi
+      cpu: 100m
+
+  # Data persistence settings
+  persistence:
+    # Enable persistent storage (data survives pod restarts)
+    enabled: true
+    # Storage size
+    size: 1Gi
+    # Storage class - use default for Kind
+    # storageClass: "standard"
+
+  # PostgreSQL configuration parameters
+  extendedConfiguration: |
+    max_connections = 100
+    shared_buffers = 128MB
+
+# Metrics and monitoring (disabled for simplicity)
+metrics:
+  enabled: false
+
+# Network policy (disabled for demo)
+networkPolicy:
+  enabled: false
+
+# Volume permissions init container (may be needed on some systems)
+volumePermissions:
+  enabled: true

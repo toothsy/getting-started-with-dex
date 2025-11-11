@@ -1,0 +1,121 @@
+# Dex Helm Chart Values
+# OIDC (OpenID Connect) Identity Provider
+#
+# What is Dex?
+# Dex is an identity service that uses OpenID Connect (OIDC) to
+# authenticate users via other identity providers (GitHub, Google, etc.)
+# or local credentials. It acts as a portal to your identity providers.
+#
+# What is OIDC?
+# OpenID Connect is an authentication layer on top of OAuth 2.0.
+# It allows clients to verify user identity based on authentication
+# performed by an authorization server.
+
+# Number of Dex replicas (pods) to run
+replicaCount: 1
+
+# Docker image configuration
+image:
+  repository: ghcr.io/dexidp/dex
+  tag: v2.37.0
+  pullPolicy: IfNotPresent
+
+# Service configuration - how Dex is exposed within cluster
+service:
+  type: ClusterIP  # Internal service, accessed via Ingress
+  ports:
+    http:
+      port: 5556  # HTTP port
+    grpc:
+      port: 5557  # gRPC port (for API access)
+    metrics:
+      port: 5558  # Metrics port (Prometheus)
+
+# Ingress - external access configuration
+# Note: Actual Ingress resources are in kubernetes/ingress/
+ingress:
+  enabled: false  # We'll create custom Ingress resources
+
+# Environment variables for Dex
+env:
+  # REQUIRED: Dex issuer URL - this is how clients identify Dex
+  # Must match the external URL where Dex is accessible
+  - name: DEX_ISSUER
+    value: "http://dex.localtest.me"
+
+# Dex configuration - loaded from ConfigMap
+# See kubernetes/dex/configmap.yaml for full config
+config:
+  # Issuer URL - must be accessible by clients
+  issuer: http://dex.localtest.me
+
+  # Storage backend - PostgreSQL
+  storage:
+    type: postgres
+    config:
+      host: postgresql.dex-system.svc.cluster.local
+      port: 5432
+      database: dex
+      user: dex
+      password: dexpassword
+      ssl:
+        mode: disable  # Disable SSL for local dev
+
+  # Web UI configuration
+  web:
+    http: 0.0.0.0:5556  # Listen on all interfaces
+
+  # Telemetry endpoint
+  telemetry:
+    http: 0.0.0.0:5558
+
+  # gRPC API (for admin operations)
+  grpc:
+    addr: 0.0.0.0:5557
+    tlsCert: ""
+    tlsKey: ""
+
+  # OAuth2 settings
+  oauth2:
+    # Skip approval screen for demo purposes
+    skipApprovalScreen: true
+    # Response types supported
+    responseTypes: ["code", "token", "id_token"]
+
+  # Identity providers (connectors)
+  # Defined in ConfigMap for easier customization
+  connectors: []  # Loaded from ConfigMap
+
+  # Static clients (applications that can use Dex)
+  # Defined in ConfigMap for easier customization
+  staticClients: []  # Loaded from ConfigMap
+
+  # Static passwords (for demo/dev)
+  # Defined in ConfigMap for easier customization
+  staticPasswords: []  # Loaded from ConfigMap
+
+  # Enable password database for local accounts
+  enablePasswordDB: true
+
+# Resources - CPU and memory limits
+resources:
+  limits:
+    cpu: 200m
+    memory: 128Mi
+  requests:
+    cpu: 100m
+    memory: 64Mi
+
+# ConfigMap - use external ConfigMap for easier editing
+configSecret:
+  create: false  # We create our own ConfigMap
+
+# Override config from external ConfigMap
+envFrom:
+  - configMapRef:
+      name: dex-config
+
+# Service account
+serviceAccount:
+  create: true
+  name: dex
